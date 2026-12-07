@@ -10,6 +10,7 @@ import pandas as pd
 from trading_agent import agents, config as config_module, graph, market_data, news
 from trading_agent.analysis import quant_agent
 from trading_agent.agents import report_agent, risk_agent
+from trading_agent.main import write_result_snapshot
 
 
 def test_config(
@@ -82,6 +83,31 @@ class QuantAgentTests(unittest.TestCase):
             }
         )
         self.assertEqual(result["quant"]["bias"], "NEUTRAL")
+
+
+class ResultSnapshotTests(unittest.TestCase):
+    def test_writes_structured_result_atomically_with_manager_request_id(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "results" / "latest.json"
+            result = {
+                "report": "MARKET DAILY REVIEW",
+                "run_id": "stale-run-id",
+                "quant": {"bias": "NEUTRAL", "long_score": 30, "short_score": 0},
+            }
+
+            snapshot = write_result_snapshot(
+                result,
+                output_path,
+                run_id="run-123",
+            )
+
+            saved = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(saved, snapshot)
+            self.assertEqual(saved["run_id"], "run-123")
+            self.assertEqual(saved["schema_version"], 1)
+            self.assertEqual(saved["quant"]["bias"], "NEUTRAL")
+            self.assertTrue(saved["generated_at"])
+            self.assertEqual(list(output_path.parent.iterdir()), [output_path])
 
 
 class RiskAgentTests(unittest.TestCase):

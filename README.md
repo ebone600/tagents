@@ -7,7 +7,7 @@ orders or calculate an executable position size.
 
 - Downloads daily OHLC data for the selected market symbol and configured
   macro-context symbols from Yahoo Finance.
-- The root `dax_agents.py` entry point currently selects the DAX (`^GDAXI`).
+- The root `tagents.py` entry point currently selects the DAX (`^GDAXI`).
   Change `SYMBOL` there to another Yahoo Finance symbol, for example `^ATX`.
 - Configurable macro context defaults include VIX, EUR/USD, US 10-year Treasury
   yield, Nasdaq futures, and S&P 500 futures. Enable or disable entries in
@@ -40,12 +40,27 @@ source tagents-env/bin/activate
 python -m trading_agent.main
 ```
 
-The previous root-level command remains available as a compatibility entry
-point:
+For the Windows setup used by Trading Service Manager, create the environment
+and install dependencies from PowerShell:
+
+```powershell
+py -3 -m venv tagents-env
+.\tagents-env\Scripts\python.exe -m pip install -r requirements.txt
+.\tagents-env\Scripts\python.exe .\tagents.py
+```
+
+The root-level entry point selects the DAX and writes a structured JSON result:
 
 ```bash
-python dax_agents.py
+python tagents.py
 ```
+
+Each successful run atomically updates `results/latest.json` with the run ID,
+UTC generation time, and graph result (`market_data`, `macro_context`, `quant`,
+`risk`, `news_context`, `report`, and optional `llm_summary`). The directory is
+git-ignored. `TAGENTS_RUN_ID` is supplied by Trading Service Manager for
+on-demand runs; when absent, the runner creates a UUID. Set
+`TAGENTS_RESULT_FILE` to change the snapshot location.
 
 Run the tests from the project root with:
 
@@ -63,7 +78,7 @@ python -m unittest discover -v
 - `trading_agent/graph.py`: connects the LangGraph nodes and edges.
 - `trading_agent/main.py`: application entry point.
 - `trading_agent/state.py`: shared state and data types.
-- `dax_agents.py`: selects the primary symbol and starts the generic agent.
+- `tagents.py`: selects the primary symbol and starts the generic agent.
 
 Yahoo Finance and the news feeds are used for this prototype and are not
 guaranteed production data sources. GDELT limits request frequency; its request
@@ -84,12 +99,12 @@ When active, configure
 installed on that host. The current configuration uses `qwen3:14b`. Ollama
 errors are surfaced; they do not silently fall back to a success-shaped report.
 
-Set the primary instrument in `SYMBOL` in `dax_agents.py`. For example, use
+Set the primary instrument in `SYMBOL` in `tagents.py`. For example, use
 `^GDAXI` for the DAX or `^ATX` for the ATX. Then run from the project root:
 
 ```bash
 source tagents-env/bin/activate
-python dax_agents.py
+python tagents.py
 ```
 
 ## Deliberately deferred
